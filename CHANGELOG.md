@@ -18,6 +18,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `package-plugin.sh` now includes `readme.txt` and `assets/` in release ZIP.
 - `LICENSE` switched to GPL-2.0 text for WordPress.org compatibility.
 
+## [1.0.2] - 2026-04-10
+
+### Changed
+- Bumped plugin version to `1.0.2` after WordPress.org readiness updates.
+- Synchronized documentation version references (`README.md`, `README.ru.md`, `readme.txt`).
+- Finalized clean packaging flow with `package-plugin-wporg.sh`.
+
+## [1.0.1] - 2026-04-10
+
+### Added
+- `package-plugin-wporg.sh` for WordPress.org-safe ZIP packaging (`ogcover-generator` root folder, no `README.ru.md` in ZIP).
+- Input sanitization callbacks for plugin settings.
+- Localized and clearer message when generating a cover for unsaved auto-drafts.
+
+### Changed
+- `readme.txt` updated for WordPress.org submission requirements (installation flow, privacy section, tested-up-to 6.9).
+- Plugin header metadata updated (`Version: 1.0.1`, `Tested up to: 6.9`, `Text Domain: ogcover-generator`).
+- Removed custom plugin updater hooks to align with WordPress.org policy.
+- Hardened output escaping and request sanitization in admin and AJAX handlers.
+
 ## [1.0.0] - 2026-04-09
 
 ### Added
@@ -28,7 +48,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bulk sync for all published **posts** and **pages**.
 - Homepage / front cover via dedicated **Home Template ID**; `og:image` on the front page prefers that image, then falls back to the static front page’s generated cover if needed.
 - `README.md` and `README.ru.md` with cross-links; release notes for quota watermark behaviour (optional in ogCover account settings).
-- Automatic update check via plugin metadata endpoint.
 
 ### Changed
 - Plugin implementation in `includes/class-ogcover-plugin.php`; packaging via `package-plugin.sh` (PHP, docs, and both READMEs in the zip).

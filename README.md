@@ -6,7 +6,7 @@ WordPress plugin for automatic Open Graph image generation via the ogCover API.
 
 ## Version
 
-`1.0.0`
+`1.0.2`
 
 ## Requirements
 

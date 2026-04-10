@@ -6,13 +6,11 @@ if (!defined('ABSPATH')) {
 
 class OgCoverPlugin
 {
-    private const VERSION = '1.0.1';
+    private const VERSION = '1.0.2';
 
     /** Post types that receive OG generation (same template as blog posts). */
     private const SUPPORTED_TYPES = ['post', 'page'];
     private $api_url = 'https://ogcover.io/api/generate';
-    private $update_url = 'https://ogcover.io/api/plugin/check';
-    private $plugin_slug = 'ogcover-wp-plugin/ogcover.php';
 
     public function __construct()
     {
@@ -25,9 +23,6 @@ class OgCoverPlugin
         add_action('add_meta_boxes', [$this, 'add_status_meta_box']);
         add_action('wp_ajax_ogcover_bulk_sync', [$this, 'ajax_bulk_sync']);
         add_action('wp_ajax_ogcover_generate_single', [$this, 'ajax_generate_single']);
-
-        add_filter('site_transient_update_plugins', [$this, 'push_update']);
-        add_filter('plugins_api', [$this, 'plugin_info'], 20, 3);
     }
 
     public function add_settings_page()
@@ -43,12 +38,12 @@ class OgCoverPlugin
 
     public function register_settings()
     {
-        register_setting('ogcover_options', 'ogcover_api_key');
-        register_setting('ogcover_options', 'ogcover_template_id');
-        register_setting('ogcover_options', 'ogcover_page_template_id');
-        register_setting('ogcover_options', 'ogcover_homepage_template_id');
-        register_setting('ogcover_options', 'ogcover_homepage_image_url');
-        register_setting('ogcover_options', 'ogcover_auto_update', ['default' => '1']);
+        register_setting('ogcover_options', 'ogcover_api_key', ['sanitize_callback' => [$this, 'sanitize_text_option']]);
+        register_setting('ogcover_options', 'ogcover_template_id', ['sanitize_callback' => [$this, 'sanitize_text_option']]);
+        register_setting('ogcover_options', 'ogcover_page_template_id', ['sanitize_callback' => [$this, 'sanitize_text_option']]);
+        register_setting('ogcover_options', 'ogcover_homepage_template_id', ['sanitize_callback' => [$this, 'sanitize_text_option']]);
+        register_setting('ogcover_options', 'ogcover_homepage_image_url', ['sanitize_callback' => [$this, 'sanitize_url_option']]);
+        register_setting('ogcover_options', 'ogcover_auto_update', ['default' => '1', 'sanitize_callback' => [$this, 'sanitize_toggle_option']]);
 
         add_action('update_option_ogcover_homepage_template_id', [$this, 'trigger_homepage_regen'], 10, 2);
     }
@@ -68,6 +63,21 @@ class OgCoverPlugin
         $locale = get_user_locale();
         $is_ru = (strpos($locale, 'ru') !== false);
         return ($is_ru && $text_ru) ? $text_ru : $text_en;
+    }
+
+    public function sanitize_text_option($value)
+    {
+        return sanitize_text_field((string) $value);
+    }
+
+    public function sanitize_url_option($value)
+    {
+        return esc_url_raw((string) $value);
+    }
+
+    public function sanitize_toggle_option($value)
+    {
+        return ((string) $value === '1') ? '1' : '0';
     }
 
     public function render_settings_page()
@@ -182,10 +192,10 @@ class OgCoverPlugin
     </style>
 
     <h1>ogCover <span style="color: #2563eb;">Engine</span>
-        <?php echo $this->__('Integration', 'Интеграция'); ?>
+        <?php echo esc_html($this->__('Integration', 'Интеграция')); ?>
     </h1>
     <p>
-        <?php echo $this->__('Configure your connection to the dynamic image engine.', 'Настройте подключение к системе генерации динамических изображений.'); ?>
+        <?php echo esc_html($this->__('Configure your connection to the dynamic image engine.', 'Настройте подключение к системе генерации динамических изображений.')); ?>
     </p>
 
     <form method="post" action="options.php">
@@ -193,55 +203,55 @@ class OgCoverPlugin
 
         <div class="ogcover-card">
             <h2>
-                <?php echo $this->__('Connection Settings', 'Настройки подключения'); ?>
+                <?php echo esc_html($this->__('Connection Settings', 'Настройки подключения')); ?>
             </h2>
             <table class="form-table">
                 <tr valign="top">
                     <th scope="row">
-                        <?php echo $this->__('API Key', 'API Ключ'); ?>
+                        <?php echo esc_html($this->__('API Key', 'API Ключ')); ?>
                     </th>
                     <td>
                         <input type="password" name="ogcover_api_key" placeholder="og_xxxx..." class="og_input_text"
                             value="<?php echo esc_attr(get_option('ogcover_api_key')); ?>" />
                         <p class="description">
-                            <?php echo $this->__('Found in', 'Можно найти в'); ?> <a
+                            <?php echo esc_html($this->__('Found in', 'Можно найти в')); ?> <a
                                 href="https://ogcover.io/dashboard/keys" target="_blank">ogCover Dashboard &rarr;</a>
                         </p>
                     </td>
                 </tr>
                 <tr valign="top">
                     <th scope="row">
-                        <?php echo $this->__('Template ID', 'ID Шаблона'); ?>
+                        <?php echo esc_html($this->__('Template ID', 'ID Шаблона')); ?>
                     </th>
                     <td>
                         <input type="text" name="ogcover_template_id" placeholder="cmm16g6kh..." class="og_input_text"
                             value="<?php echo esc_attr(get_option('ogcover_template_id')); ?>" />
                         <p class="description">
-                            <?php echo $this->__('Default template for blog posts. Also used for static pages if “Page Template ID” below is empty.', 'Шаблон по умолчанию для записей блога. Для страниц используется, если ниже не задан отдельный ID шаблона для страниц.'); ?>
+                            <?php echo esc_html($this->__('Default template for blog posts. Also used for static pages if “Page Template ID” below is empty.', 'Шаблон по умолчанию для записей блога. Для страниц используется, если ниже не задан отдельный ID шаблона для страниц.')); ?>
                         </p>
                     </td>
                 </tr>
                 <tr valign="top">
                     <th scope="row">
-                        <?php echo $this->__('Page Template ID', 'ID шаблона для страниц'); ?>
+                        <?php echo esc_html($this->__('Page Template ID', 'ID шаблона для страниц')); ?>
                     </th>
                     <td>
                         <input type="text" name="ogcover_page_template_id" placeholder="cmm16g6kh..." class="og_input_text"
                             value="<?php echo esc_attr(get_option('ogcover_page_template_id')); ?>" />
                         <p class="description">
-                            <?php echo $this->__('Optional. If set, used only for WordPress static pages (`page`). If empty, pages use the same template as posts.', 'Необязательно. Если указано — только для статических страниц WordPress (тип «Страница»). Если пусто — для страниц берётся тот же шаблон, что и для записей.'); ?>
+                            <?php echo esc_html($this->__('Optional. If set, used only for WordPress static pages (`page`). If empty, pages use the same template as posts.', 'Необязательно. Если указано — только для статических страниц WordPress (тип «Страница»). Если пусто — для страниц берётся тот же шаблон, что и для записей.')); ?>
                         </p>
                     </td>
                 </tr>
                 <tr valign="top">
                     <th scope="row">
-                        <?php echo $this->__('Auto Update', 'Автообновление'); ?>
+                        <?php echo esc_html($this->__('Auto Update', 'Автообновление')); ?>
                     </th>
                     <td>
                         <label>
                             <input type="checkbox" name="ogcover_auto_update" value="1" <?php checked('1',
                                 get_option('ogcover_auto_update', '1')); ?> />
-                            <?php echo $this->__('Update cover automatically on post save if data changed.', 'Автоматически обновлять обложку при сохранении поста, если данные изменились.'); ?>
+                            <?php echo esc_html($this->__('Update cover automatically on post save if data changed.', 'Автоматически обновлять обложку при сохранении поста, если данные изменились.')); ?>
                         </label>
                     </td>
                 </tr>
@@ -250,26 +260,26 @@ class OgCoverPlugin
 
         <div class="ogcover-card">
             <h2>
-                <?php echo $this->__('Homepage Cover', 'Обложка главной страницы'); ?>
+                <?php echo esc_html($this->__('Homepage Cover', 'Обложка главной страницы')); ?>
             </h2>
             <table class="form-table">
                 <tr valign="top">
                     <th scope="row">
-                        <?php echo $this->__('Home Template ID', 'ID Шаблона Главной'); ?>
+                        <?php echo esc_html($this->__('Home Template ID', 'ID Шаблона Главной')); ?>
                     </th>
                     <td>
                         <input type="text" name="ogcover_homepage_template_id" placeholder="cmm16g6kh..."
                             class="og_input_text"
                             value="<?php echo esc_attr(get_option('ogcover_homepage_template_id')); ?>" />
                         <p class="description">
-                            <?php echo $this->__('Leave empty to use a site-wide default.', 'Оставьте пустым, если не хотите отдельную обложку для главной.'); ?>
+                            <?php echo esc_html($this->__('Leave empty to use a site-wide default.', 'Оставьте пустым, если не хотите отдельную обложку для главной.')); ?>
                         </p>
                     </td>
                 </tr>
                 <?php if ($home_img = get_option('ogcover_homepage_image_url')): ?>
                 <tr>
                     <th scope="row">
-                        <?php echo $this->__('Current Home Preview', 'Текущий предпросмотр'); ?>
+                        <?php echo esc_html($this->__('Current Home Preview', 'Текущий предпросмотр')); ?>
                     </th>
                     <td><img src="<?php echo esc_url($home_img); ?>" class="og_preview_img" style="max-width: 300px;" />
                     </td>
@@ -280,20 +290,20 @@ class OgCoverPlugin
 
         <div class="ogcover-card" style="margin-top: 1.5rem;">
             <h2>
-                <?php echo $this->__('Available Variables', 'Доступные переменные'); ?>
+                <?php echo esc_html($this->__('Available Variables', 'Доступные переменные')); ?>
             </h2>
             <p class="description">
-                <?php echo $this->__('Use these names in your ogCover templates to automatically pull WordPress data.', 'Используйте эти имена в шаблонах ogCover, чтобы автоматически подставлять данные из WordPress.'); ?>
+                <?php echo esc_html($this->__('Use these names in your ogCover templates to automatically pull WordPress data.', 'Используйте эти имена в шаблонах ogCover, чтобы автоматически подставлять данные из WordPress.')); ?>
             </p>
 
             <table class="og_table">
                 <thead>
                     <tr>
                         <th style="width: 30%;">
-                            <?php echo $this->__('Variable', 'Переменная'); ?>
+                            <?php echo esc_html($this->__('Variable', 'Переменная')); ?>
                         </th>
                         <th>
-                            <?php echo $this->__('Source Description', 'Описание источника'); ?>
+                            <?php echo esc_html($this->__('Source Description', 'Описание источника')); ?>
                         </th>
                     </tr>
                 </thead>
@@ -304,7 +314,7 @@ class OgCoverPlugin
                                 <?php echo '{{' . esc_html($key) . '}}'; ?>
                             </span></td>
                         <td>
-                            <?php echo $desc; ?>
+                            <?php echo esc_html($desc); ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -317,27 +327,27 @@ class OgCoverPlugin
 
     <div class="ogcover-card" style="margin-top: 3rem; border-style: dashed; opacity: 0.8;">
         <h2>
-            <?php echo $this->__('Advanced: Bulk Synchronization', 'Продвинутое: Массовая синхронизация'); ?>
+            <?php echo esc_html($this->__('Advanced: Bulk Synchronization', 'Продвинутое: Массовая синхронизация')); ?>
         </h2>
         <p class="description">
-            <?php echo $this->__('Generate covers for all existing posts at once. This may take a while.', 'Создать обложки для всех существующих постов разом. Это может занять некоторое время.'); ?>
+            <?php echo esc_html($this->__('Generate covers for all existing posts at once. This may take a while.', 'Создать обложки для всех существующих постов разом. Это может занять некоторое время.')); ?>
         </p>
 
         <div id="og_sync_controls">
             <button type="button" id="ogcover_start_sync" class="button og_btn_sync">
-                <?php echo $this->__('Start Bulk Migration', 'Запустить массовую миграцию'); ?>
+                <?php echo esc_html($this->__('Start Bulk Migration', 'Запустить массовую миграцию')); ?>
             </button>
             <div id="ogcover_confirm_area"
                 style="display:none; margin-top: 15px; padding: 15px; background: #f0f7ff; border: 1px solid #d1e7ff; border-radius: 6px;">
                 <p style="margin: 0 0 12px 0; font-weight: 600; color: #1e293b;">
-                    <?php echo $this->__('Proceed with generation for all posts?', 'Запустить генерацию для всех постов?'); ?>
+                    <?php echo esc_html($this->__('Proceed with generation for all posts?', 'Запустить генерацию для всех постов?')); ?>
                 </p>
                 <button type="button" id="ogcover_confirm_yes" class="button button-primary"
                     style="background: #2563eb; border-color: #2563eb;">
-                    <?php echo $this->__('Yes, Start Migration', 'Да, запустить миграцию'); ?>
+                    <?php echo esc_html($this->__('Yes, Start Migration', 'Да, запустить миграцию')); ?>
                 </button>
                 <button type="button" id="ogcover_confirm_no" class="button" style="margin-left: 8px;">
-                    <?php echo $this->__('Cancel', 'Отмена'); ?>
+                    <?php echo esc_html($this->__('Cancel', 'Отмена')); ?>
                 </button>
             </div>
         </div>
@@ -367,7 +377,7 @@ class OgCoverPlugin
 
                 $('#ogcover_confirm_yes').on('click', function () {
                     $('#ogcover_confirm_area').hide();
-                    $('#ogcover_start_sync').show().prop('disabled', true).text('<?php echo $this->__('Fetching post list...', 'Получение списка постов...'); ?>');
+                    $('#ogcover_start_sync').show().prop('disabled', true).text('<?php echo esc_js($this->__('Fetching post list...', 'Получение списка постов...')); ?>');
 
                     isSyncing = true;
 
@@ -376,14 +386,14 @@ class OgCoverPlugin
                         data: {
                             action: 'ogcover_bulk_sync',
                             phase: 'init',
-                            _ajax_nonce: '<?php echo wp_create_nonce('ogcover_sync'); ?>'
+                            _ajax_nonce: '<?php echo esc_js(wp_create_nonce('ogcover_sync')); ?>'
                         },
                         success: function (response) {
                             if (response.success) {
                                 postIds = response.data.ids;
                                 totalPosts = postIds.length;
                                 $('#og_progress_container').fadeIn();
-                                $('#ogcover_start_sync').text('<?php echo $this->__('Processing...', 'В процессе...'); ?>');
+                                $('#ogcover_start_sync').text('<?php echo esc_js($this->__('Processing...', 'В процессе...')); ?>');
                                 processNext();
                             }
                         }
@@ -392,8 +402,8 @@ class OgCoverPlugin
 
                 function processNext() {
                     if (postIds.length === 0) {
-                        $('#og_sync_status').text('<?php echo $this->__('Done! All covers generated.', 'Готово! Все обложки созданы.'); ?>');
-                        $('#ogcover_start_sync').text('<?php echo $this->__('Sync Complete', 'Синхронизация завершена'); ?>');
+                        $('#og_sync_status').text('<?php echo esc_js($this->__('Done! All covers generated.', 'Готово! Все обложки созданы.')); ?>');
+                        $('#ogcover_start_sync').text('<?php echo esc_js($this->__('Sync Complete', 'Синхронизация завершена')); ?>');
                         return;
                     }
 
@@ -402,7 +412,7 @@ class OgCoverPlugin
                     var progress = (processedCount / totalPosts) * 100;
 
                     $('#og_progress_bar').css('width', progress + '%');
-                    $('#og_sync_status').text('<?php echo $this->__('Processing post', 'Обработка поста'); ?> ' + processedCount + ' <?php echo $this->__('of', 'из'); ?> ' + totalPosts);
+                    $('#og_sync_status').text('<?php echo esc_js($this->__('Processing post', 'Обработка поста')); ?> ' + processedCount + ' <?php echo esc_js($this->__('of', 'из')); ?> ' + totalPosts);
 
                     $.ajax({
                         url: ajaxurl,
@@ -411,7 +421,7 @@ class OgCoverPlugin
                             action: 'ogcover_bulk_sync',
                             phase: 'process',
                             post_id: postId,
-                            _ajax_nonce: '<?php echo wp_create_nonce('ogcover_sync'); ?>'
+                            _ajax_nonce: '<?php echo esc_js(wp_create_nonce('ogcover_sync')); ?>'
                         },
                         success: function () {
                             setTimeout(processNext, 200);
@@ -601,7 +611,7 @@ class OgCoverPlugin
             var btn = $(this);
             var postId = $('#post_ID').val();
 
-            btn.prop('disabled', true).text('<?php echo $this->__('Generating...', 'Генерация...'); ?>');
+            btn.prop('disabled', true).text('<?php echo esc_js($this->__('Generating...', 'Генерация...')); ?>');
 
             $.ajax({
                 url: ajaxurl,
@@ -609,13 +619,13 @@ class OgCoverPlugin
                 data: {
                     action: 'ogcover_generate_single',
                     post_id: postId,
-                    _ajax_nonce: '<?php echo wp_create_nonce('ogcover_single'); ?>'
+                    _ajax_nonce: '<?php echo esc_js(wp_create_nonce('ogcover_single')); ?>'
                 },
                 success: function (response) {
-                    btn.prop('disabled', false).text('<?php echo $this->__('Update Cover', 'Обновить обложку'); ?>');
+                    btn.prop('disabled', false).text('<?php echo esc_js($this->__('Update Cover', 'Обновить обложку')); ?>');
                     if (response.success) {
                         $('#ogcover_preview_container').html('<img src="' + response.data.url + '" style="width: 100%; border: 1px solid #ddd; border-radius: 4px;" />');
-                        $('#ogcover_status_text').html('<span style="color: #22c55e;">✓ ' + '<?php echo $this->__('Updated just now', 'Только что обновлено'); ?>' + '</span>');
+                        $('#ogcover_status_text').html('<span style="color: #22c55e;">✓ ' + '<?php echo esc_js($this->__('Updated just now', 'Только что обновлено')); ?>' + '</span>');
                     } else {
                         $('#ogcover_status_text').html('<span style="color: #ef4444;">✕ ' + response.data + '</span>');
                     }
@@ -640,25 +650,25 @@ class OgCoverPlugin
     <?php else: ?>
     <div
         style="background: #f8fafc; border: 1px dashed #cbd5e1; height: 100px; display: flex; align-items: center; justify-content: center; color: #64748b;">
-        <?php echo $this->__('No cover yet', 'Обложка не создана'); ?>
+        <?php echo esc_html($this->__('No cover yet', 'Обложка не создана')); ?>
     </div>
     <?php endif; ?>
 </div>
 
 <div id="ogcover_status_text" style="font-size: 0.85rem; margin-bottom: 12px; color: #64748b;">
     <?php if ($updated): ?>
-    <?php echo $this->__('Status: Generated at', 'Статус: Создана в'); ?>
-    <?php echo $updated; ?>
+    <?php echo esc_html($this->__('Status: Generated at', 'Статус: Создана в')); ?>
+    <?php echo esc_html($updated); ?>
     <?php else: ?>
-    <?php echo $this->__('Status: Pending', 'Статус: Ожидание'); ?>
+    <?php echo esc_html($this->__('Status: Pending', 'Статус: Ожидание')); ?>
     <?php endif; ?>
 </div>
 
 <button type="button" id="ogcover_generate_btn" class="button button-large" style="width: 100%; text-align: center;">
-    <?php echo $this->__('Update Cover', 'Обновить обложку'); ?>
+    <?php echo esc_html($this->__('Update Cover', 'Обновить обложку')); ?>
 </button>
 <p class="description" style="font-size: 0.75rem; margin-top: 8px;">
-    <?php echo $this->__('Manual regeneration from the cloud API.', 'Принудительное обновление через облачный API.'); ?>
+    <?php echo esc_html($this->__('Manual regeneration from the cloud API.', 'Принудительное обновление через облачный API.')); ?>
 </p>
 <?php
     }
@@ -722,7 +732,7 @@ class OgCoverPlugin
     public function ajax_generate_single()
     {
         check_ajax_referer('ogcover_single');
-        $post_id = intval($_POST['post_id']);
+        $post_id = isset($_POST['post_id']) ? absint(wp_unslash($_POST['post_id'])) : 0;
         $post = get_post($post_id);
         if (!$post || !$this->is_supported_post_type($post) || !current_user_can('edit_post', $post_id)) {
             wp_send_json_error('Unauthorized');
@@ -747,14 +757,15 @@ class OgCoverPlugin
             wp_send_json_error();
         }
 
-        if (($_REQUEST['phase'] ?? 'init') === 'init') {
+        $phase = isset($_REQUEST['phase']) ? sanitize_text_field(wp_unslash($_REQUEST['phase'])) : 'init';
+        if ($phase === 'init') {
             $ids = array_merge(
                 get_posts(['post_type' => 'post', 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids']),
                 get_posts(['post_type' => 'page', 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids'])
             );
             wp_send_json_success(['ids' => array_values(array_unique(array_map('intval', $ids)))]);
         } else {
-            $post_id = intval($_REQUEST['post_id']);
+            $post_id = isset($_REQUEST['post_id']) ? absint(wp_unslash($_REQUEST['post_id'])) : 0;
             $post = get_post($post_id);
             if (!$post || !$this->is_supported_post_type($post)) {
                 wp_send_json_error('Invalid post');
@@ -767,70 +778,4 @@ class OgCoverPlugin
         }
     }
 
-    public function push_update($transient)
-    {
-        if (empty($transient->checked)) {
-            return $transient;
-        }
-
-        $remote = wp_remote_get($this->update_url, [
-            'timeout' => 10,
-            'headers' => ['Accept' => 'application/json']
-        ]);
-
-        if (!is_wp_error($remote) && wp_remote_retrieve_response_code($remote) === 200) {
-            $data = json_decode(wp_remote_retrieve_body($remote));
-            $current_version = self::VERSION;
-
-            if ($data && version_compare($current_version, $data->version, '<')) {
-                $res = new stdClass();
-                $res->slug = 'ogcover-wp-plugin';
-                $res->plugin = $this->plugin_slug;
-                $res->new_version = $data->version;
-                $res->tested = $data->tested;
-                $res->package = $data->download_url;
-                $transient->response[$this->plugin_slug] = $res;
-            }
-        }
-        return $transient;
-    }
-
-    public function plugin_info($res, $action, $args)
-    {
-        if ($action !== 'plugin_information') {
-            return $res;
-        }
-
-        if ($this->plugin_slug !== ($args->slug ?? '')) {
-            if ('ogcover-wp-plugin' !== ($args->slug ?? '')) {
-                return $res;
-            }
-        }
-
-        $remote = wp_remote_get($this->update_url, [
-            'timeout' => 15,
-            'headers' => ['Accept' => 'application/json']
-        ]);
-
-        if (!is_wp_error($remote) && wp_remote_retrieve_response_code($remote) === 200) {
-            $data = json_decode(wp_remote_retrieve_body($remote));
-            $res = new stdClass();
-            $res->name = $data->name;
-            $res->slug = 'ogcover-wp-plugin';
-            $res->version = $data->version;
-            $res->tested = $data->tested;
-            $res->requires = $data->requires;
-            $res->author = 'ogCover Team';
-            $res->download_link = $data->download_url;
-            $res->trunk = $data->download_url;
-            $res->last_updated = $data->last_updated;
-            $res->sections = [
-                'description' => $data->sections->description,
-                'changelog' => $data->sections->changelog
-            ];
-            return $res;
-        }
-
-        return $res;
-    }
 }

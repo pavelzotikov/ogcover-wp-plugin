@@ -2,9 +2,9 @@
 Contributors: pavelzotikov
 Tags: open graph, og image, social sharing, seo, featured image
 Requires at least: 6.0
-Tested up to: 6.7
+Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -83,6 +83,11 @@ The plugin stores generated image files and related metadata in your WordPress s
 
 == Changelog ==
 
+= 1.0.2 =
+
+* WordPress.org packaging alignment: `ogcover-generator` slug package and clean ZIP contents.
+* Repository/documentation cleanup and version consistency updates.
+
 = 1.0.1 =
 
 * Improved install instructions for WordPress.org users.
@@ -98,6 +103,10 @@ The plugin stores generated image files and related metadata in your WordPress s
 * Homepage cover support via separate template.
 
 == Upgrade Notice ==
+
+= 1.0.2 =
+
+Maintenance release with packaging and repository cleanup improvements.
 
 = 1.0.1 =
 
