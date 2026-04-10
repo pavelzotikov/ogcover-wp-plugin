@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<ruleset name="ogCover WordPress Plugin">
+  <description>Base PHPCS ruleset for WordPress Coding Standards.</description>
+
+  <arg name="extensions" value="php"/>
+  <arg name="colors"/>
+  <arg name="parallel" value="4"/>
+  <arg value="sp"/>
+
+  <file>ogcover.php</file>
+  <file>includes</file>
+
+  <exclude-pattern>*/vendor/*</exclude-pattern>
+  <exclude-pattern>*/node_modules/*</exclude-pattern>
+  <exclude-pattern>*.min.php</exclude-pattern>
+
+  <rule ref="WordPress-Core"/>
+  <rule ref="WordPress-Docs"/>
+  <rule ref="WordPress-Extra"/>
+
+  <config name="minimum_wp_version" value="6.0"/>
+</ruleset>
