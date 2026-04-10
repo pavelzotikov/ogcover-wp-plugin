@@ -6,7 +6,7 @@ if (!defined('ABSPATH')) {
 
 class OgCoverPlugin
 {
-    private const VERSION = '1.0.0';
+    private const VERSION = '1.0.1';
 
     /** Post types that receive OG generation (same template as blog posts). */
     private const SUPPORTED_TYPES = ['post', 'page'];
@@ -441,15 +441,18 @@ class OgCoverPlugin
         if (!$this->is_supported_post_type($post)) {
             return;
         }
+        $is_ajax = defined('DOING_AJAX') && DOING_AJAX;
         if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
             return;
         }
         if ($post->post_status === 'auto-draft') {
+            if ($is_ajax) {
+                return 'Error: ' . $this->__('Please save as draft first, then generate the cover.', 'Сначала сохраните как черновик, затем сгенерируйте обложку.');
+            }
             return;
         }
 
         $auto_update = get_option('ogcover_auto_update', '1') === '1';
-        $is_ajax = defined('DOING_AJAX') && DOING_AJAX;
 
         if (!$auto_update && !$is_ajax) {
             return;
@@ -730,7 +733,9 @@ class OgCoverPlugin
         if ($url && strpos($url, 'Error:') !== 0) {
             wp_send_json_success(['url' => $url]);
         } else {
-            $error_msg = (strpos($url ?? '', 'Error:') === 0) ? str_replace('Error: ', '', $url) : 'Generation failed';
+            $error_msg = (strpos($url ?? '', 'Error:') === 0)
+                ? str_replace('Error: ', '', $url)
+                : $this->__('Generation failed', 'Не удалось сгенерировать обложку');
             wp_send_json_error($error_msg);
         }
     }

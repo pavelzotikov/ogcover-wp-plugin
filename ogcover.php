@@ -3,7 +3,7 @@
  * Plugin Name:       ogCover Generator
  * Plugin URI:        https://ogcover.io
  * Description:       Automatically generate Open Graph images for WordPress posts and pages via ogCover API.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Tested up to:      6.7

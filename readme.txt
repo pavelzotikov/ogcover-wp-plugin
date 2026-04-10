@@ -4,7 +4,7 @@ Tags: open graph, og image, social sharing, seo, featured image
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,11 +26,16 @@ You need an active ogCover account and API key.
 
 == Installation ==
 
+1. In WordPress admin, go to Plugins -> Add New.
+2. Search for "ogCover Generator" and click Install Now.
+3. Activate ogCover Generator.
+4. Go to Settings -> ogCover and enter your API key and template ID.
+
+Alternative manual install:
+
 1. Download the plugin ZIP from https://ogcover.io/downloads/wordpress
-2. In WordPress, go to Plugins -> Add New -> Upload Plugin.
-3. Select the ZIP and click Install Now.
-4. Activate ogCover Generator.
-5. Go to Settings -> ogCover and enter your API key and template ID.
+2. In WordPress admin, go to Plugins -> Add New -> Upload Plugin.
+3. Select the ZIP, click Install Now, then activate the plugin.
 
 == Frequently Asked Questions ==
 
@@ -50,6 +55,23 @@ The plugin shows an admin warning notice. Depending on your account settings, ge
 
 Yes. Use the bulk sync action on the settings page.
 
+== Privacy ==
+
+This plugin connects to the ogCover API to generate images.
+
+When you trigger generation (automatic, manual, or bulk), the plugin sends selected post/page data to `https://ogcover.io/api/generate`:
+
+* title
+* excerpt/content snippet
+* author name
+* date
+* category and tag names
+* estimated reading time
+* site name and tagline
+* featured/content image URL
+
+The plugin stores generated image files and related metadata in your WordPress site database and uploads directory.
+
 == Screenshots ==
 
 1. ogCover item under WordPress Settings menu.
@@ -61,6 +83,12 @@ Yes. Use the bulk sync action on the settings page.
 
 == Changelog ==
 
+= 1.0.1 =
+
+* Improved install instructions for WordPress.org users.
+* Added Privacy section describing data sent to ogCover API.
+* Improved manual generation error message for unsaved auto-drafts (RU/EN).
+
 = 1.0.0 =
 
 * Initial public release.
@@ -70,6 +98,10 @@ Yes. Use the bulk sync action on the settings page.
 * Homepage cover support via separate template.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+
+Maintenance release with WordPress.org readme improvements and clearer generation errors.
 
 = 1.0.0 =
 
