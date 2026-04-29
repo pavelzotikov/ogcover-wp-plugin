@@ -55,22 +55,25 @@ The plugin shows an admin warning notice. Depending on your account settings, ge
 
 Yes. Use the bulk sync action on the settings page.
 
-== Privacy ==
+== External services ==
 
-This plugin connects to the ogCover API to generate images.
+This plugin connects to the ogCover API (https://ogcover.io) to generate Open Graph images.
 
-When you trigger generation (automatic, manual, or bulk), the plugin sends selected post/page data to `https://ogcover.io/api/generate`:
+When you trigger image generation (automatic on post save, manual from the editor, or bulk sync), the plugin sends the following post/page data to https://ogcover.io/api/generate:
 
 * title
 * excerpt/content snippet
 * author name
-* date
+* publication date
 * category and tag names
 * estimated reading time
 * site name and tagline
 * featured/content image URL
 
-The plugin stores generated image files and related metadata in your WordPress site database and uploads directory.
+No data is sent unless image generation is explicitly triggered. Generated image files are stored in your WordPress uploads directory.
+
+* Terms of Service: https://ogcover.io/terms
+* Privacy Policy: https://ogcover.io/privacy
 
 == Screenshots ==
 

@@ -82,6 +82,9 @@ fi
 cp -R "$SCRIPT_DIR/includes" "$WORK_DIR/$PLUGIN_NAME/"
 if [[ -d "$SCRIPT_DIR/assets" ]]; then
   cp -R "$SCRIPT_DIR/assets" "$WORK_DIR/$PLUGIN_NAME/"
+  if [[ "$MODE" == "wporg" ]]; then
+    rm -f "$WORK_DIR/$PLUGIN_NAME/assets/screenshot-"*.png
+  fi
 fi
 
 (

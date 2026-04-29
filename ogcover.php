@@ -17,6 +17,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+define('OGCOVER_PLUGIN_URL', plugin_dir_url(__FILE__));
+
 require_once __DIR__ . '/includes/class-ogcover-plugin.php';
 
 new OgCoverPlugin();
