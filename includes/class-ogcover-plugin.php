@@ -20,9 +20,65 @@ class OgCoverPlugin
 
         add_action('save_post', [$this, 'generate_og_image_on_save'], 10, 3);
         add_action('wp_head', [$this, 'inject_og_tags'], 1);
+        add_action('admin_enqueue_scripts', [$this, 'enqueue_admin_assets']);
         add_action('add_meta_boxes', [$this, 'add_status_meta_box']);
         add_action('wp_ajax_ogcover_bulk_sync', [$this, 'ajax_bulk_sync']);
         add_action('wp_ajax_ogcover_generate_single', [$this, 'ajax_generate_single']);
+    }
+
+    public function enqueue_admin_assets($hook)
+    {
+        $is_settings = ($hook === 'settings_page_ogcover-settings');
+        $is_post     = ($hook === 'post.php' || $hook === 'post-new.php');
+
+        if (!$is_settings && !$is_post) {
+            return;
+        }
+
+        if ($is_settings) {
+            wp_enqueue_style(
+                'ogcover-admin',
+                OGCOVER_PLUGIN_URL . 'assets/ogcover-admin.css',
+                [],
+                self::VERSION
+            );
+            wp_enqueue_script(
+                'ogcover-bulk-sync',
+                OGCOVER_PLUGIN_URL . 'assets/ogcover-bulk-sync.js',
+                ['jquery'],
+                self::VERSION,
+                true
+            );
+            wp_localize_script('ogcover-bulk-sync', 'ogcoverBulkSync', [
+                'nonce' => wp_create_nonce('ogcover_sync'),
+                'i18n'  => [
+                    'fetchingPosts' => $this->__('Fetching post list...', 'Получение списка постов...'),
+                    'processing'    => $this->__('Processing...', 'В процессе...'),
+                    'processingPost' => $this->__('Processing post', 'Обработка поста'),
+                    'of'            => $this->__('of', 'из'),
+                    'done'          => $this->__('Done! All covers generated.', 'Готово! Все обложки созданы.'),
+                    'syncComplete'  => $this->__('Sync Complete', 'Синхронизация завершена'),
+                ],
+            ]);
+        }
+
+        if ($is_post) {
+            wp_enqueue_script(
+                'ogcover-post-editor',
+                OGCOVER_PLUGIN_URL . 'assets/ogcover-post-editor.js',
+                ['jquery'],
+                self::VERSION,
+                true
+            );
+            wp_localize_script('ogcover-post-editor', 'ogcoverEditor', [
+                'nonce' => wp_create_nonce('ogcover_single'),
+                'i18n'  => [
+                    'generating'  => $this->__('Generating...', 'Генерация...'),
+                    'updateCover' => $this->__('Update Cover', 'Обновить обложку'),
+                    'updatedNow'  => $this->__('Updated just now', 'Только что обновлено'),
+                ],
+            ]);
+        }
     }
 
     public function add_settings_page()
@@ -96,100 +152,6 @@ class OgCoverPlugin
         ];
 ?>
 <div class="wrap ogcover-settings">
-    <style>
-        .ogcover-settings h1 {
-            font-weight: 800;
-            letter-spacing: -0.02em;
-            color: #111;
-        }
-
-        .ogcover-card {
-            background: #fff;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 2rem;
-            margin-top: 2rem;
-            max-width: 800px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        }
-
-        .og_input_text {
-            width: 100%;
-            max-width: 400px;
-            padding: 8px;
-            border: 1px solid #cbd5e1;
-            border-radius: 4px;
-            box-sizing: border-box;
-        }
-
-        .og_badge {
-            background: #eff6ff;
-            color: #2563eb;
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-size: 0.75rem;
-            font-family: monospace;
-        }
-
-        .og_table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 1rem;
-        }
-
-        .og_table th {
-            text-align: left;
-            padding: 12px;
-            border-bottom: 2px solid #f1f5f9;
-            color: #64748b;
-            font-size: 0.85rem;
-        }
-
-        .og_table td {
-            padding: 12px;
-            border-bottom: 1px solid #f1f5f9;
-            font-size: 0.9rem;
-        }
-
-        .og_preview_img {
-            max-width: 100%;
-            border-radius: 4px;
-            border: 1px solid #e2e8f0;
-            margin-top: 10px;
-        }
-
-        .og_progress_container {
-            display: none;
-            margin-top: 20px;
-            background: #f1f5f9;
-            border-radius: 8px;
-            overflow: hidden;
-            height: 12px;
-        }
-
-        .og_progress_bar {
-            background: #2563eb;
-            width: 0%;
-            height: 100%;
-            transition: width 0.3s ease;
-        }
-
-        .og_sync_status {
-            margin-top: 10px;
-            font-size: 0.85rem;
-            color: #64748b;
-        }
-
-        .og_btn_sync {
-            background: #fff !important;
-            border-color: #cbd5e1 !important;
-            color: #334155 !important;
-        }
-
-        .og_btn_sync:hover {
-            background: #f8fafc !important;
-        }
-    </style>
 
     <h1>ogCover <span style="color: #2563eb;">Engine</span>
         <?php echo esc_html($this->__('Integration', 'Интеграция')); ?>
@@ -357,82 +319,6 @@ class OgCoverPlugin
         </div>
         <div class="og_sync_status" id="og_sync_status"></div>
 
-        <script>
-            jQuery(document).ready(function ($) {
-                var totalPosts = 0;
-                var processedCount = 0;
-                var postIds = [];
-                var isSyncing = false;
-
-                $('#ogcover_start_sync').on('click', function () {
-                    if (isSyncing) return;
-                    $(this).hide();
-                    $('#ogcover_confirm_area').fadeIn();
-                });
-
-                $('#ogcover_confirm_no').on('click', function () {
-                    $('#ogcover_confirm_area').hide();
-                    $('#ogcover_start_sync').fadeIn();
-                });
-
-                $('#ogcover_confirm_yes').on('click', function () {
-                    $('#ogcover_confirm_area').hide();
-                    $('#ogcover_start_sync').show().prop('disabled', true).text('<?php echo esc_js($this->__('Fetching post list...', 'Получение списка постов...')); ?>');
-
-                    isSyncing = true;
-
-                    $.ajax({
-                        url: ajaxurl,
-                        data: {
-                            action: 'ogcover_bulk_sync',
-                            phase: 'init',
-                            _ajax_nonce: '<?php echo esc_js(wp_create_nonce('ogcover_sync')); ?>'
-                        },
-                        success: function (response) {
-                            if (response.success) {
-                                postIds = response.data.ids;
-                                totalPosts = postIds.length;
-                                $('#og_progress_container').fadeIn();
-                                $('#ogcover_start_sync').text('<?php echo esc_js($this->__('Processing...', 'В процессе...')); ?>');
-                                processNext();
-                            }
-                        }
-                    });
-                });
-
-                function processNext() {
-                    if (postIds.length === 0) {
-                        $('#og_sync_status').text('<?php echo esc_js($this->__('Done! All covers generated.', 'Готово! Все обложки созданы.')); ?>');
-                        $('#ogcover_start_sync').text('<?php echo esc_js($this->__('Sync Complete', 'Синхронизация завершена')); ?>');
-                        return;
-                    }
-
-                    var postId = postIds.shift();
-                    processedCount++;
-                    var progress = (processedCount / totalPosts) * 100;
-
-                    $('#og_progress_bar').css('width', progress + '%');
-                    $('#og_sync_status').text('<?php echo esc_js($this->__('Processing post', 'Обработка поста')); ?> ' + processedCount + ' <?php echo esc_js($this->__('of', 'из')); ?> ' + totalPosts);
-
-                    $.ajax({
-                        url: ajaxurl,
-                        method: 'POST',
-                        data: {
-                            action: 'ogcover_bulk_sync',
-                            phase: 'process',
-                            post_id: postId,
-                            _ajax_nonce: '<?php echo esc_js(wp_create_nonce('ogcover_sync')); ?>'
-                        },
-                        success: function () {
-                            setTimeout(processNext, 200);
-                        },
-                        error: function () {
-                            setTimeout(processNext, 500);
-                        }
-                    });
-                }
-            });
-        </script>
     </div>
 </div>
 <?php
@@ -599,43 +485,6 @@ class OgCoverPlugin
     {
         add_meta_box('ogcover_status', 'ogCover Engine', [$this, 'render_status_meta_box'], ['post', 'page'], 'side', 'high');
 
-        add_action('admin_footer', function () {
-            if (get_current_screen()->base !== 'post') {
-                return;
-            }
-?>
-<script>
-    jQuery(document).ready(function ($) {
-        $(document).on('click', '#ogcover_generate_btn', function (e) {
-            e.preventDefault();
-            var btn = $(this);
-            var postId = $('#post_ID').val();
-
-            btn.prop('disabled', true).text('<?php echo esc_js($this->__('Generating...', 'Генерация...')); ?>');
-
-            $.ajax({
-                url: ajaxurl,
-                method: 'POST',
-                data: {
-                    action: 'ogcover_generate_single',
-                    post_id: postId,
-                    _ajax_nonce: '<?php echo esc_js(wp_create_nonce('ogcover_single')); ?>'
-                },
-                success: function (response) {
-                    btn.prop('disabled', false).text('<?php echo esc_js($this->__('Update Cover', 'Обновить обложку')); ?>');
-                    if (response.success) {
-                        $('#ogcover_preview_container').html('<img src="' + response.data.url + '" style="width: 100%; border: 1px solid #ddd; border-radius: 4px;" />');
-                        $('#ogcover_status_text').html('<span style="color: #22c55e;">✓ ' + '<?php echo esc_js($this->__('Updated just now', 'Только что обновлено')); ?>' + '</span>');
-                    } else {
-                        $('#ogcover_status_text').html('<span style="color: #ef4444;">✕ ' + response.data + '</span>');
-                    }
-                }
-            });
-        });
-    });
-</script>
-<?php
-        });
     }
 
     public function render_status_meta_box($post)
